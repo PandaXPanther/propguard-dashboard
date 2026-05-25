@@ -68,7 +68,6 @@ function MetricCard({ label, value, sub, highlight, children }: {
 export default function Dashboard() {
   const [data, setData] = useState<AccountData | null>(null);
   const [positions, setPositions] = useState<Position[]>([]);
-  const [tick, setTick] = useState(0);
 
   const refresh = useCallback(async () => {
     try {
@@ -76,22 +75,21 @@ export default function Dashboard() {
         fetch('/api/status'),
         fetch('/api/positions'),
       ]);
-      const statusData = await statusRes.json();
-      const posData = await posRes.json();
+      const statusData = await statusRes.json() as AccountData;
+      const posData = await posRes.json() as Position[] | {error: string};
       setData(statusData);
-      if (Array.isArray(posData)) setPositions(posData);
+      if (Array.isArray(posData)) setPositions(posData as Position[]);
     } catch {
-      setData(prev => prev ? { ...prev, status: 'error' } : null);
+      setData(prev => prev ? { ...prev, status: 'error' as Status } : null);
     }
   }, []);
 
   useEffect(() => {
-    refresh();
-    const id = setInterval(() => {
-      refresh();
-      setTick(t => t + 1);
-    }, 15000);
-    return () => clearInterval(id);
+    let mounted = true;
+    const run = () => { if (mounted) refresh(); };
+    run();
+    const id = setInterval(run, 15000);
+    return () => { mounted = false; clearInterval(id); };
   }, [refresh]);
 
   const status: Status = data?.status ?? 'loading';

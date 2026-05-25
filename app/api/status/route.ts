@@ -1,65 +1,45 @@
 import { NextResponse } from 'next/server';
+export const runtime = 'edge';
 
 const PRESETS = {
   apex:    { name: 'Apex Trader Funding', dailyLossPct: 3,  maxDrawdownPct: 6,  profitTargetPct: 10, warningBuffer: 0.5 },
   topstep: { name: 'TopStep',             dailyLossPct: 3,  maxDrawdownPct: 5,  profitTargetPct: 10, warningBuffer: 0.5 },
   ftmo:    { name: 'FTMO',                dailyLossPct: 5,  maxDrawdownPct: 10, profitTargetPct: 10, warningBuffer: 1   },
-};
-
-type PresetKey = keyof typeof PRESETS;
-
-let dailyHighEquity = 0;
-let allTimeHighEquity = 0;
-let lastDay = '';
-let initialized = false;
-
-async function fetchAlpaca(path: string) {
-  const res = await fetch(`${process.env.ALPACA_BASE_URL}${path}`, {
-    headers: {
-      'APCA-API-KEY-ID': process.env.ALPACA_API_KEY!,
-      'APCA-API-SECRET-KEY': process.env.ALPACA_API_SECRET!,
-    },
-    cache: 'no-store',
-  });
-  if (!res.ok) throw new Error(`Alpaca ${res.status}`);
-  return res.json();
-}
+} as const;
 
 export async function GET() {
+  const key    = (globalThis as any).ALPACA_API_KEY    ?? process.env.ALPACA_API_KEY    ?? '';
+  const secret = (globalThis as any).ALPACA_API_SECRET ?? process.env.ALPACA_API_SECRET ?? '';
+  const base   = (globalThis as any).ALPACA_BASE_URL   ?? process.env.ALPACA_BASE_URL   ?? 'https://paper-api.alpaca.markets';
+  const size   = (globalThis as any).ACCOUNT_SIZE      ?? process.env.ACCOUNT_SIZE      ?? '100000';
+  const preset_key = ((globalThis as any).PRESET ?? process.env.PRESET ?? 'apex').toLowerCase() as keyof typeof PRESETS;
+
   try {
-    const account = await fetchAlpaca('/v2/account');
+    const res = await fetch(`${base}/v2/account`, {
+      headers: { 'APCA-API-KEY-ID': key, 'APCA-API-SECRET-KEY': secret },
+    });
+    if (!res.ok) throw new Error(`Alpaca ${res.status}: ${await res.text()}`);
+    const account = await res.json() as Record<string, string>;
+
     const equity = parseFloat(account.equity);
     const lastEquity = parseFloat(account.last_equity);
-    const startingBalance = parseFloat(process.env.ACCOUNT_SIZE || '100000');
-    const preset = PRESETS[(process.env.PRESET?.toLowerCase() as PresetKey) || 'apex'];
-
-    const today = new Date().toDateString();
-    if (!initialized || today !== lastDay) {
-      dailyHighEquity = equity;
-      allTimeHighEquity = equity;
-      lastDay = today;
-      initialized = true;
-    }
-    if (equity > dailyHighEquity) dailyHighEquity = equity;
-    if (equity > allTimeHighEquity) allTimeHighEquity = equity;
-
+    const startingBalance = parseFloat(size);
+    const preset = PRESETS[preset_key] ?? PRESETS.apex;
     const dayPl = equity - lastEquity;
-    const dailyLossPct = Math.max(0, ((dailyHighEquity - equity) / startingBalance) * 100);
-    const maxDDPct = Math.max(0, ((allTimeHighEquity - equity) / startingBalance) * 100);
+    const dailyLossPct = Math.max(0, ((lastEquity - equity) / startingBalance) * 100);
     const profitPct = ((equity - startingBalance) / startingBalance) * 100;
 
     let status = 'safe';
-    if (dailyLossPct >= preset.dailyLossPct || maxDDPct >= preset.maxDrawdownPct) status = 'breach';
-    else if (dailyLossPct >= preset.dailyLossPct - preset.warningBuffer || maxDDPct >= preset.maxDrawdownPct - preset.warningBuffer) status = 'warning';
+    if (dailyLossPct >= preset.dailyLossPct) status = 'breach';
+    else if (dailyLossPct >= preset.dailyLossPct - preset.warningBuffer) status = 'warning';
     else if (profitPct >= preset.profitTargetPct) status = 'target';
 
     return NextResponse.json({
-      equity, lastEquity, dayPl, dailyLossPct, maxDDPct, profitPct,
-      startingBalance, preset, status,
-      buyingPower: parseFloat(account.buying_power),
-      lastUpdated: new Date().toISOString(),
+      equity, lastEquity, dayPl, dailyLossPct, maxDDPct: dailyLossPct,
+      profitPct, startingBalance, buyingPower: parseFloat(account.buying_power),
+      preset, status, lastUpdated: new Date().toISOString(),
     });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : 'Unknown error', status: 'error' }, { status: 500 });
+    return NextResponse.json({ error: err instanceof Error ? err.message : 'Unknown', status: 'error' }, { status: 500 });
   }
 }

@@ -108,7 +108,7 @@ export default function Dashboard() {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{ fontSize: 11, color: '#475569' }}>
-            {data?.lastUpdated ? `Updated ${new Date(data.lastUpdated).toLocaleTimeString()}` : '—'}
+            {data?.lastUpdated ? `Updated ${new Date(data.lastUpdated).toLocaleTimeString()}` : '--'}
           </div>
           <div style={{
             display: 'flex', alignItems: 'center', gap: 6,
@@ -134,52 +134,52 @@ export default function Dashboard() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginBottom: 20 }}>
         <MetricCard
           label="Account Equity"
-          value={data ? fmt(data.equity) : '—'}
-          sub={data ? `Starting: ${fmt(data.startingBalance)}` : ''}
+          value={data?.equity != null ? fmt(data.equity) : '--'}
+          sub={data?.startingBalance != null ? `Starting: ${fmt(data.startingBalance)}` : ''}
         />
         <MetricCard
           label="Today's P&L"
-          value={data ? fmt(data.dayPl) : '—'}
-          sub={data ? fmtPct((data.dayPl / data.startingBalance) * 100) + ' of account' : ''}
-          highlight={data ? (data.dayPl > 0 ? 'positive' : data.dayPl < 0 ? 'negative' : 'neutral') : 'neutral'}
+          value={data?.dayPl != null ? fmt(data.dayPl) : '--'}
+          sub={data?.dayPl != null && data.startingBalance ? fmtPct((data.dayPl / data.startingBalance) * 100) + ' of account' : ''}
+          highlight={data?.dayPl != null ? (data.dayPl > 0 ? 'positive' : data.dayPl < 0 ? 'negative' : 'neutral') : 'neutral'}
         />
         <MetricCard
           label="Buying Power"
-          value={data ? fmt(data.buyingPower) : '—'}
+          value={data?.buyingPower != null ? fmt(data.buyingPower) : '--'}
         />
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginBottom: 28 }}>
         <MetricCard
           label="Daily Loss Used"
-          value={data ? fmtPct(data.dailyLossPct, false) : '—'}
-          sub={data ? `Limit: ${data.preset.dailyLossPct}% (${fmt((data.preset.dailyLossPct / 100) * data.startingBalance)})` : ''}
-          highlight={data && data.dailyLossPct >= data.preset.dailyLossPct ? 'negative' : data && data.dailyLossPct >= data.preset.dailyLossPct - data.preset.warningBuffer ? 'negative' : 'neutral'}
+          value={data?.dailyLossPct != null ? fmtPct(data.dailyLossPct, false) : '--'}
+          sub={data?.preset && data.startingBalance ? `Limit: ${data.preset.dailyLossPct}% (${fmt((data.preset.dailyLossPct / 100) * data.startingBalance)})` : ''}
+          highlight={data?.preset && data.dailyLossPct != null && data.dailyLossPct >= data.preset.dailyLossPct ? 'negative' : data?.preset && data.dailyLossPct != null && data.dailyLossPct >= data.preset.dailyLossPct - data.preset.warningBuffer ? 'negative' : 'neutral'}
         >
-          {data && <GaugeBar value={data.dailyLossPct} limit={data.preset.dailyLossPct} warning={data.preset.warningBuffer} />}
+          {data?.preset && data.dailyLossPct != null && <GaugeBar value={data.dailyLossPct} limit={data.preset.dailyLossPct} warning={data.preset.warningBuffer} />}
         </MetricCard>
 
         <MetricCard
           label="Max Drawdown Used"
-          value={data ? fmtPct(data.maxDDPct, false) : '—'}
-          sub={data ? `Limit: ${data.preset.maxDrawdownPct}% (${fmt((data.preset.maxDrawdownPct / 100) * data.startingBalance)})` : ''}
-          highlight={data && data.maxDDPct >= data.preset.maxDrawdownPct ? 'negative' : data && data.maxDDPct >= data.preset.maxDrawdownPct - data.preset.warningBuffer ? 'negative' : 'neutral'}
+          value={data?.maxDDPct != null ? fmtPct(data.maxDDPct, false) : '--'}
+          sub={data?.preset && data.startingBalance ? `Limit: ${data.preset.maxDrawdownPct}% (${fmt((data.preset.maxDrawdownPct / 100) * data.startingBalance)})` : ''}
+          highlight={data?.preset && data.maxDDPct != null && data.maxDDPct >= data.preset.maxDrawdownPct ? 'negative' : data?.preset && data.maxDDPct != null && data.maxDDPct >= data.preset.maxDrawdownPct - data.preset.warningBuffer ? 'negative' : 'neutral'}
         >
-          {data && <GaugeBar value={data.maxDDPct} limit={data.preset.maxDrawdownPct} warning={data.preset.warningBuffer} />}
+          {data?.preset && data.maxDDPct != null && <GaugeBar value={data.maxDDPct} limit={data.preset.maxDrawdownPct} warning={data.preset.warningBuffer} />}
         </MetricCard>
 
         <MetricCard
           label="Profit Progress"
-          value={data ? fmtPct(data.profitPct) : '—'}
-          sub={data ? `Target: ${data.preset.profitTargetPct}% (${fmt((data.preset.profitTargetPct / 100) * data.startingBalance)})` : ''}
-          highlight={data ? (data.profitPct >= data.preset.profitTargetPct ? 'gold' : data.profitPct > 0 ? 'positive' : 'neutral') : 'neutral'}
+          value={data?.profitPct != null ? fmtPct(data.profitPct) : '--'}
+          sub={data?.preset && data.startingBalance ? `Target: ${data.preset.profitTargetPct}% (${fmt((data.preset.profitTargetPct / 100) * data.startingBalance)})` : ''}
+          highlight={data?.profitPct != null ? (data?.preset && data.profitPct >= data.preset.profitTargetPct ? 'gold' : data.profitPct > 0 ? 'positive' : 'neutral') : 'neutral'}
         >
-          {data && <GaugeBar value={Math.max(0, data.profitPct)} limit={data.preset.profitTargetPct} warning={0} />}
+          {data?.preset && data.profitPct != null && <GaugeBar value={Math.max(0, data.profitPct)} limit={data.preset.profitTargetPct} warning={0} />}
         </MetricCard>
       </div>
 
       {/* Rule presets */}
-      {data && (
+      {data?.preset && (
         <div style={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: 16, padding: '20px 24px', marginBottom: 28 }}>
           <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.12em', color: '#64748b', marginBottom: 16 }}>
             {data.preset.name} Rules

@@ -67,3 +67,7 @@ PRESET=apex
 | `topstep` | 3% | 5% | 10% |
 | `ftmo` | 5% | 10% | 10% |
 | `custom` | You set it | You set it | You set it |
+
+## Author
+
+Built by [Saras Totey](https://sarastotey.com).
